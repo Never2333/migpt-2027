@@ -4,39 +4,41 @@ function isXiaoAIAnswerFailure(text) {
   );
 }
 
+const env = (name) => process.env[name] || undefined;
+
 /**
  * @type {import('@mi-gpt/next').MiGPTConfig}
  */
 export default {
-  debug: false, // 是否开启调试模式
+  debug: process.env.MIGPT_DEBUG === 'true', // 默认关闭，避免日志泄露配置
   speaker: {
     /**
      * 小爱音箱在米家中设置的名称
      *
      * 如果提示找不到设备，请打开调试模式获取设备真实的 name、miotDID 或 mac 地址填入
      */
-    did: '小爱音箱Play',
+    did: env('MIGPT_DEVICE'),
     /**
      * 小米 ID（一串数字）
      *
      * 注意：不是手机号或邮箱，请在小米账号「个人信息」-「小米 ID」查看
      */
-    userId: 'xiaomizhanghaoidxxxx',
+    userId: env('XIAOMI_USER_ID'),
     /**
      * 小米账号登录密码
      *
      * 如果提示登录失败，请使用 passToken 登录
      */
-    password: 'xiaomizhanghaomimaxxxx',
+    password: env('XIAOMI_PASSWORD'),
     /**
      * （可选）小米账号 passToken
      *
      * 获取教程：https://github.com/idootop/migpt-next/issues/4
      */
-    passToken: 'xiaomizhanghaopasstokenxxxx',
+    passToken: env('XIAOMI_PASS_TOKEN'),
   },
   openai: {
-    enableProxy: true,
+    enableProxy: false,
     /**
      * 你的大模型服务提供商的接口地址
      *
@@ -47,20 +49,20 @@ export default {
      * - ❌ https://api.openai.com/v1/（最后多了一个 /
      * - ❌ https://api.openai.com/v1/chat/completions（不需要加 /chat/completions）
      */
-    baseURL: 'https://ark.cn-beijing.volces.com/api/v3', //这里是火山引擎 baseURL示例
+    baseURL: env('LLM_BASE_URL'),
     /**
      * API 密钥
      */
-    apiKey: 'apikeyxxxxxxxxxxxxxxxxxxx',
+    apiKey: env('LLM_API_KEY'),
     /**
      * 模型名称，注意这里填的是火山引擎的模型接入点，ep 开头
      */
-    model: 'ep-202608xxxxxxxxx',
+    model: env('LLM_MODEL'),
     /**
      * 按需联网：由模型判断当前问题是否需要搜索最新信息。
      */
     webSearch: {
-      enabled: true,
+      enabled: false,
       strategy: 'hybrid',
       fallbackNotice: '联网搜索暂时不可用，以下内容可能不是最新。',
     },
@@ -104,7 +106,7 @@ export default {
    * - 请问地球为什么是圆的？
    * - 你知道世界上跑的最快的动物是什么吗？
    */
-  callAIKeywords: [''],
+  callAIKeywords: ['问小助手'],
   /**
    * 自定义消息回复
    */
@@ -140,3 +142,4 @@ export default {
     return { handled: true };
   },
 };
+
