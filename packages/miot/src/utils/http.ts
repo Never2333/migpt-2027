@@ -1,6 +1,7 @@
 import { sleep } from '@mi-gpt/utils';
 import { isNotEmpty } from '@mi-gpt/utils/is';
 import { jsonEncode } from '@mi-gpt/utils/parse';
+import { redactSensitive } from '@mi-gpt/utils/redact';
 import axios, { type AxiosRequestConfig, type CreateAxiosDefaults } from 'axios';
 import { ProxyAgent } from 'proxy-agent';
 import { getMiService } from '../mi/index.js';
@@ -63,16 +64,16 @@ _http.interceptors.response.use(
     const request = {
       method: err.config.method,
       url: err.config.url,
-      headers: jsonEncode(err.config.headers),
-      data: jsonEncode({ body: err.config.data }),
+      headers: jsonEncode(redactSensitive(err.config.headers)),
+      data: jsonEncode(redactSensitive({ body: err.config.data })),
     };
     const response = !err.response
       ? undefined
       : {
           url: err.config.url,
           status: err.response.status,
-          headers: jsonEncode(err.response.headers),
-          data: jsonEncode({ body: err.response.data }),
+           headers: jsonEncode(redactSensitive(err.response.headers)),
+           data: jsonEncode(redactSensitive({ body: err.response.data })),
         };
     return {
       isError: true,
@@ -210,3 +211,4 @@ class TokenRefresher {
 }
 
 const tokenRefresher = new TokenRefresher();
+
