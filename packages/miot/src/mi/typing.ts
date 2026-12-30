@@ -48,7 +48,7 @@ export interface MiAccount {
   sid: 'xiaomiio' | 'micoapi';
   deviceId: string;
   userId: string;
-  password: string;
+  password?: string;
   pass?: MiPass;
   serviceToken?: string;
   did?: string;
@@ -103,3 +103,4 @@ export interface MiConversations {
   }[];
   nextEndTime: number;
 }
+
