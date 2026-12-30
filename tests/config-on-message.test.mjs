@@ -25,8 +25,8 @@ function createEngine(calls, { abortResult = true } = {}) {
   };
 }
 
-test('enables model-directed web search', () => {
-  assert.equal(config.openai.webSearch?.enabled, true);
+test('disables model-directed web search by default', () => {
+  assert.equal(config.openai.webSearch?.enabled, false);
   assert.equal(config.openai.webSearch?.strategy, 'hybrid');
 });
 
@@ -35,7 +35,7 @@ test('uses the L05B MIoT text action for thinking and the AI answer', async () =
   const message = {
     id: 'message-1',
     sender: 'user',
-    text: '华为是一家什么样的公司',
+    text: '问小助手，华为是一家什么样的公司',
     timestamp: 1,
   };
   const engine = createEngine(calls);
@@ -56,7 +56,7 @@ test('keeps a useful native XiaoAI answer without interrupting it', async () => 
   const message = {
     id: 'message-native',
     sender: 'user',
-    text: '今天杭州天气怎么样',
+    text: '问小助手，今天杭州天气怎么样',
     timestamp: 2,
     metadata: {
       xiaoAIAnswer: '今天杭州晴到多云，最高气温三十八度。',
@@ -90,7 +90,7 @@ test('uses the external LLM for explicit XiaoAI failure answers', async () => {
     const message = {
       id: `message-failure-${index}`,
       sender: 'user',
-      text: '这是一个小爱不会的问题',
+      text: '问小助手，这是一个小爱不会的问题',
       timestamp: 3 + index,
       metadata: { xiaoAIAnswer, xiaoAIAnswerType: 'TTS' },
     };
@@ -115,7 +115,7 @@ test('continues to the thinking prompt when native playback cannot be stopped', 
     await config.onMessage(createEngine(calls, { abortResult: false }), {
       id: 'message-stop-failed',
       sender: 'user',
-      text: '小爱不会的问题',
+      text: '问小助手，小爱不会的问题',
       timestamp: 99,
       metadata: { xiaoAIAnswer: '被你问住了', xiaoAIAnswerType: 'TTS' },
     });
@@ -127,7 +127,8 @@ test('continues to the thinking prompt when native playback cannot be stopped', 
   assert.deepEqual(calls, [
     ['abort'],
     ['tts', 5, 3, '正在思考中'],
-    ['askAI', '小爱不会的问题', { stream: false }],
+    ['askAI', '问小助手，小爱不会的问题', { stream: false }],
     ['tts', 5, 3, '这是豆包返回的答案'],
   ]);
 });
+
