@@ -43,11 +43,6 @@ function persistableAccount(account: MiAccount): MiAccount {
     deviceId: account.deviceId,
     userId: account.userId,
     did: account.did,
-    serviceToken: account.serviceToken,
-    pass: {
-      cUserId: account.pass?.cUserId,
-      ssecurity: account.pass?.ssecurity,
-    },
     device: safeDevice as any,
   };
 }
@@ -92,4 +87,3 @@ export async function getMiService(config: {
   await writeJSON(kConfigFile, store);
   return service === 'miot' ? new MIoT(account as any) : new MiNA(account as any);
 }
-
