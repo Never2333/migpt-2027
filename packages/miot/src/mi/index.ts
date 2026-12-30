@@ -68,7 +68,21 @@ export async function getMiService(config: {
     };
   }
   const randomDeviceId = `android_${uuid()}`;
-  const store: Store = (await readJSON(kConfigFile)) ?? {};
+  const loadedStore: Store = (await readJSON(kConfigFile)) ?? {};
+  const store: Store = {};
+  let storeChanged = false;
+  for (const name of ['miot', 'mina'] as const) {
+    const saved = loadedStore[name];
+    if (!saved) continue;
+    const sanitized = persistableAccount(saved);
+    store[name] = sanitized;
+    if (JSON.stringify(saved) !== JSON.stringify(sanitized)) {
+      storeChanged = true;
+    }
+  }
+  if (storeChanged) {
+    await writeJSON(kConfigFile, store);
+  }
   let account = {
     deviceId: randomDeviceId,
     ...store[service],
