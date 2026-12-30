@@ -1,4 +1,4 @@
-const SENSITIVE_KEY = /(?:pass(?:word|token)?|serviceToken|ssecurity|token|apiKey|authorization|cookie|secret)/i;
+const SENSITIVE_KEY = /(?:pass(?:word|token)?|serviceToken|ssecurity|token|apiKey|authorization|cookie|secret|hash)/i;
 
 /** Remove credentials from objects before they reach logs or diagnostics. */
 export function redactSensitive(value: unknown, depth = 0): unknown {
@@ -12,4 +12,3 @@ export function redactSensitive(value: unknown, depth = 0): unknown {
   }
   return result;
 }
-
