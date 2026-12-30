@@ -3,6 +3,7 @@ import type { ChatConfig } from '@mi-gpt/chat/config';
 import { OpenAI } from '@mi-gpt/openai';
 import { deepMerge, sleep } from '@mi-gpt/utils';
 import { jsonEncode } from '@mi-gpt/utils/parse';
+import { redactSensitive } from '@mi-gpt/utils/redact';
 import { BaseEngine, type IReply } from './base.js';
 
 // @ts-ignore
@@ -54,7 +55,7 @@ export abstract class MiGPTEngine extends BaseEngine {
     this.config = deepMerge(kDefaultConfig, config as any);
 
     if (this.config.debug) {
-      console.log('🐛 配置参数：', jsonEncode(config, { prettier: true }));
+      console.log('🐛 配置参数：', jsonEncode(redactSensitive(config), { prettier: true }));
     }
 
     ChatBot.init(config);
@@ -150,3 +151,4 @@ export abstract class MiGPTEngine extends BaseEngine {
     return (this.lastMsg?.timestamp ?? 0) > ctx.timestamp;
   }
 }
+
