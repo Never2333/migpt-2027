@@ -23,30 +23,24 @@ Docker 可以把整个运行环境打包成「镜像」，你只需要装好 Doc
 **第 2 步：下载本仓库代码**
 
 ```shell
-git clone http://github.com/whBettering/migpt-next-2
+git clone https://github.com/Never2333/migpt-2027
 
-cd migpt-next-2
+cd migpt-2027
 ```
 
 > 不会用命令行？也可以直接在 GitHub 页面右上角 **Download ZIP** 下载后解压。
 
-**第 3 步：修改配置 `config.js`**
+**第 3 步：准备本地凭据**
 
-在根目录打开 `config.js`，按注释把下面三处改成你自己的：
+不要把账号密码或 API Key 写入仓库。复制 `.env.example` 为本地 `.env`，只在本机填写：
 
-```js
-export default {
-  speaker: {
-    userId: "你的小米ID（一串数字）",
-    password: "你的小米密码",
-    did: "小爱音箱在米家里显示的名字",
-  },
-  openai: {
-    baseURL: "模型地址，例如 https://ark.cn-beijing.volces.com/api/v3",
-    apiKey: "你的 API Key",
-    model: "模型名，例如豆包 ep-2026xxxxx",
-  },
-};
+```dotenv
+MIGPT_DEVICE=米家中的音箱名称
+XIAOMI_USER_ID=独立小米账号ID
+XIAOMI_PASS_TOKEN=小米账号passToken
+LLM_BASE_URL=https://你的模型服务/v1
+LLM_API_KEY=你的模型API密钥
+LLM_MODEL=你的模型名
 ```
 
 **第 4 步：构建镜像并运行**
@@ -56,19 +50,21 @@ export default {
 ```shell
 pnpm install && pnpm build   # 首次使用：安装依赖、生成产物
 docker build -f Dockerfile.local -t migpt-next:local .   # 打包成镜像
-docker run -it --rm -v $(pwd)/config.js:/app/config.js migpt-next:local   # 运行
+docker run -d --restart unless-stopped --read-only --tmpfs /tmp --env-file .env -v ./migpt-data:/data migpt-next:local
 ```
 
 这几条命令在做什么（不理解可跳过）：
 - `docker build ... -t migpt-next:local .`：把当前目录打包成一个名为 `migpt-next:local` 的镜像；
-- `docker run ... -v $(pwd)/config.js:/app/config.js`：把外面的 `config.js` 映射进容器。这样以后改配置**不用重新打包**，改完重启即可。
+- `--env-file .env`：把凭据从仓库外注入容器，不写入镜像或 Git。
+- `-v .../migpt-data:/data`：只把会话状态写入独立目录。
+- `--read-only`：限制容器写入其它路径。
 
 **第 5 步：日常操作**
 - 停止运行：在终端按 `Ctrl + C`；
 - 改完配置后重跑：直接再执行第 4 步的 `docker run` 命令即可；
 - 想 24 小时后台常驻：把 `docker run` 改成 `docker run -d --restart=always -v $(pwd)/config.js:/app/config.js migpt-next:local`（去掉 `-it --rm`，加 `-d --restart=always`），这样服务会在后台一直运行，设备重启后也会自动拉起。
 
-> 💡 想让它联网回答实时问题？在 `config.js` 里把 `openai.webSearch.enabled` 设为 `true` 即可。
+> 💡 联网搜索默认关闭。确认模型服务和隐私边界后，再在本地配置中显式开启。
 
 ## 其他部署方式
 
@@ -132,3 +128,4 @@ pnpm build
 ## License
 
 MIT License © 2024-PRESENT [Del Wang](https://del.wang)
+
