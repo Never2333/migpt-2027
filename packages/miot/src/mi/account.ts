@@ -21,6 +21,10 @@ export async function getAccount(_account: MiAccount): Promise<MiAccount | undef
   let pass = parseAuthPass(res);
   if (pass.code !== 0) {
     // 登录态失效，重新登录
+    if (!account.password) {
+      console.error('❌ 登录态失效，请更新 XIAOMI_PASS_TOKEN 或提供 XIAOMI_PASSWORD');
+      return undefined;
+    }
     const data = {
       _json: 'true',
       qs: pass.qs,
@@ -28,7 +32,7 @@ export async function getAccount(_account: MiAccount): Promise<MiAccount | undef
       _sign: pass._sign,
       callback: pass.callback,
       user: account.userId,
-      hash: md5(account.password).toUpperCase(),
+      hash: md5(account.password!).toUpperCase(),
     };
     res = await Http.post(`${kLoginAPI}/serviceLoginAuth2`, encodeQuery(data), {
       cookies: _getLoginCookies(account),
@@ -97,3 +101,4 @@ async function _getServiceToken(pass: MiPass): Promise<string | undefined> {
   console.error('❌ 获取 Mi Service Token 失败', res);
   return undefined;
 }
+
