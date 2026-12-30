@@ -9,18 +9,63 @@ interface Store {
   miot?: MiAccount;
   mina?: MiAccount;
 }
-const kConfigFile = '.mi.json';
+const kConfigFile = process.env.MIGPT_STATE_FILE ?? '.mi.json';
+type ServiceName = 'miot' | 'mina';
+const credentialCache: Partial<
+  Record<ServiceName, { userId?: string; password?: string; passToken?: string }>
+> = {};
+
+function persistableAccount(account: MiAccount): MiAccount {
+  const device: any = account.device ?? {};
+  const safeDevice =
+    account.sid === 'micoapi'
+      ? {
+          deviceId: device.deviceId ?? device.deviceID,
+          deviceID: device.deviceID,
+          serialNumber: device.serialNumber,
+          hardware: device.hardware,
+          deviceSNProfile: device.deviceSNProfile,
+          name: device.name,
+          alias: device.alias,
+          miotDID: device.miotDID,
+          mac: device.mac,
+        }
+      : {
+          did: device.did,
+          name: device.name,
+          mac: device.mac,
+          model: device.model,
+          desc: device.desc,
+        };
+
+  return {
+    sid: account.sid,
+    deviceId: account.deviceId,
+    userId: account.userId,
+    did: account.did,
+    serviceToken: account.serviceToken,
+    pass: {
+      cUserId: account.pass?.cUserId,
+      ssecurity: account.pass?.ssecurity,
+    },
+    device: safeDevice as any,
+  };
+}
 
 export async function getMiService(config: {
-  service: 'miot' | 'mina';
+  service: ServiceName;
   userId?: string;
   password?: string;
   passToken?: string;
   did?: string;
   relogin?: boolean;
 }) {
-  const { service, relogin, ...rest } = config;
-  const overrides: any = relogin ? {} : rest;
+  const { service, relogin, userId, password, passToken, did } = config;
+  const requestedCredentials = { userId, password, passToken };
+  if (!relogin) credentialCache[service] = requestedCredentials;
+  const overrides: any = relogin
+    ? credentialCache[service] ?? {}
+    : { ...requestedCredentials, did };
   if (overrides.passToken) {
     overrides.pass = {
       ...overrides.pass,
@@ -36,14 +81,15 @@ export async function getMiService(config: {
     sid: service === 'miot' ? 'xiaomiio' : 'micoapi',
   };
   if (!account.passToken && (!account.userId || !account.password)) {
-    console.error('❌ 没有找到账号或密码，请检查是否已配置相关参数：userId, password');
+    console.error('❌ 未配置小米凭据，请设置 XIAOMI_PASS_TOKEN，或同时设置 XIAOMI_USER_ID 和 XIAOMI_PASSWORD');
     return;
   }
   account = await getAccount(account);
   if (!account?.serviceToken || !account.pass?.ssecurity) {
     return undefined;
   }
-  store[service] = account;
+  store[service] = persistableAccount(account);
   await writeJSON(kConfigFile, store);
   return service === 'miot' ? new MIoT(account as any) : new MiNA(account as any);
 }
+
