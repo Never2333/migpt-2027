@@ -1,7 +1,16 @@
-FROM idootop/migpt-next:latest
+FROM node:22.14.0-bookworm-slim
 
-# Keep credentials outside the image. Mount config.js at /app/config.js when running.
-COPY packages/miot/dist/ /app/node_modules/@mi-gpt/miot/dist/
-COPY packages/openai/dist/ /app/node_modules/@mi-gpt/openai/dist/
-COPY packages/engine/dist/ /app/node_modules/@mi-gpt/engine/dist/
-COPY packages/next/dist/ /app/node_modules/@mi-gpt/next/dist/
+WORKDIR /app
+RUN corepack enable && corepack prepare pnpm@9.15.9 --activate
+
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml turbo.json .npmrc ./
+COPY packages ./packages
+COPY config.js run.mjs ./
+
+# Build only from the checked-out source; do not trust a mutable third-party base image.
+RUN pnpm install --frozen-lockfile --ignore-scripts && pnpm build
+
+ENV MIGPT_STATE_FILE=/data/.mi.json
+VOLUME ["/data"]
+CMD ["node", "run.mjs"]
+
